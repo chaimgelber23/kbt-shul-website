@@ -84,7 +84,7 @@ export default function ShiurimLanding({
 
   return (
     <main className="min-h-screen">
-      <ShiurimHero totalCount={totalCount} />
+      <ShiurimHero totalCount={totalCount} newest={latestShiurim[0] ?? null} />
 
       {/* Continue where you left off — greets returning / just-signed-in learners */}
       <ContinueLearningHero seriesNames={seriesNames} />

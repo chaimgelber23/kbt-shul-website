@@ -3,6 +3,8 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
+import type { Shiur } from "@/lib/types";
+import { useAudioPlayer } from "./AudioPlayerProvider";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -13,7 +15,70 @@ const stagger = {
   visible: { transition: { staggerChildren: 0.15 } },
 };
 
-export default function ShiurimHero({ totalCount }: { totalCount: number }) {
+function formatDate(isoDate: string): string {
+  return new Date(isoDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function formatMinutes(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  if (mins >= 60) return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+  return `${mins} min`;
+}
+
+function NewestShiur({ shiur }: { shiur: Shiur }) {
+  const { playShiur, playerState } = useAudioPlayer();
+  const isPlaying = playerState.currentShiur?.id === shiur.id && playerState.isPlaying;
+  const meta = [shiur.pubDate ? formatDate(shiur.pubDate) : "", shiur.durationSeconds ? formatMinutes(shiur.durationSeconds) : ""]
+    .filter(Boolean);
+
+  return (
+    <div className="max-w-xl mx-auto mb-8 text-left">
+      <div className="flex items-center gap-4 rounded-2xl border border-primary/35 bg-white/[0.06] px-4 py-3">
+        <button
+          type="button"
+          onClick={() => playShiur(shiur)}
+          aria-label={isPlaying ? `Pause ${shiur.title}` : `Play ${shiur.title}`}
+          className="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center transition-transform duration-150 hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-navy"
+          style={{
+            background: "linear-gradient(145deg, #D0B055 0%, #C4A245 55%, #A88530 100%)",
+            boxShadow: "0 4px 14px rgba(168,133,48,0.38), inset 0 1px 0 rgba(255,255,255,0.18)",
+          }}
+        >
+          {isPlaying ? (
+            <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M6 5h4v14H6zM14 5h4v14h-4z" />
+            </svg>
+          ) : (
+            <svg className="w-5 h-5 text-white translate-x-px" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          )}
+        </button>
+        <div className="flex-1 min-w-0">
+          <p className="text-primary font-semibold text-[11px] tracking-[0.14em] uppercase">Newest shiur</p>
+          <p className="text-white font-bold text-base leading-snug line-clamp-2">{shiur.title}</p>
+          {meta.length > 0 && (
+            <p className="text-white/55 text-[13px] flex gap-3">
+              {meta.map((m) => (
+                <span key={m}>{m}</span>
+              ))}
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="mt-3 text-center">
+        <Link
+          href="/shiurim/latest"
+          className="text-primary font-semibold text-sm hover:text-primary-light transition-colors"
+        >
+          See all shiurim &rarr;
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+export default function ShiurimHero({ totalCount, newest }: { totalCount: number; newest?: Shiur | null }) {
   const { user } = useAuth();
 
   return (
@@ -42,6 +107,11 @@ export default function ShiurimHero({ totalCount }: { totalCount: number }) {
         >
           {totalCount.toLocaleString()}+ Shiurim Available
         </motion.p>
+        {newest && (
+          <motion.div variants={fadeUp}>
+            <NewestShiur shiur={newest} />
+          </motion.div>
+        )}
         {user && (
           <motion.div variants={fadeUp}>
             <Link
